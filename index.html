@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -32,11 +32,58 @@
             max-width: 650px;
         }
 
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
         h1 {
-            text-align: center;
             color: var(--primary);
             font-size: 1.5rem;
-            margin-bottom: 15px;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: #f1f5f9;
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .sync-status {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 18px;
+        }
+
+        .sync-status.error {
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        .sync-status.ok {
+            color: #27ae60;
         }
 
         /* ユーザー切り替えタブ */
@@ -74,6 +121,42 @@
             padding: 20px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
             margin-bottom: 20px;
+        }
+
+        /* 既存データ移行バナー */
+        .migrate-banner {
+            background: #fff8e6;
+            border: 1px solid #f6d365;
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .migrate-banner p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #7c5800;
+        }
+
+        .btn-migrate {
+            background-color: var(--warning);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-migrate:hover {
+            background-color: #d68910;
         }
 
         .form-group {
@@ -120,6 +203,11 @@
 
         button.btn-primary:hover {
             background-color: #357abd;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         /* ツールバー（見出しとCSVボタン） */
@@ -222,12 +310,105 @@
             height: 250px;
             width: 100%;
         }
+
+        /* 接続設定モーダル */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 100%;
+            max-width: 460px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .modal h2 {
+            margin: 0 0 8px 0;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .modal p.modal-desc {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin: 0 0 16px 0;
+            line-height: 1.5;
+        }
+
+        .modal-error {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            min-height: 18px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-link-danger {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            font-size: 0.8rem;
+            cursor: pointer;
+            padding: 0;
+            margin-top: 12px;
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>💓 血圧管理ノート</h1>
+    <div class="app-header">
+        <h1>💓 血圧管理ノート</h1>
+        <div class="header-actions">
+            <button class="icon-btn" id="refresh-btn" onclick="fetchRecords()" title="最新データを取得">🔄 更新</button>
+            <button class="icon-btn" onclick="openSettingsModal()" title="接続設定・合言葉">⚙️ 設定</button>
+        </div>
+    </div>
+
+    <div class="sync-status" id="sync-status">
+        <span id="sync-status-text">接続確認中...</span>
+    </div>
+
+    <!-- 旧localStorageデータの移行バナー -->
+    <div class="migrate-banner" id="migrate-banner">
+        <p id="migrate-banner-text"></p>
+        <button class="btn-migrate" id="migrate-btn" onclick="migrateLocalData()">オンラインDBへ移行</button>
+    </div>
 
     <!-- ユーザー切り替えタブ -->
     <div class="user-switch">
@@ -283,28 +464,133 @@
     <ul class="history-list" id="history-list"></ul>
 </div>
 
+<!-- 接続設定・合言葉モーダル -->
+<div class="modal-overlay" id="settings-modal">
+    <div class="modal">
+        <h2>☁️ オンラインDB 接続設定</h2>
+        <p class="modal-desc">
+            Google Apps Script (GAS) のウェブアプリ URL と合言葉を入力してください。<br>
+            一度保存すると、この端末では次回から自動で接続されます。
+        </p>
+        <form id="settings-form">
+            <div class="form-group">
+                <label for="api-url-input">GAS ウェブアプリ URL</label>
+                <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/..." required>
+            </div>
+            <div class="form-group">
+                <label for="passcode-input">合言葉（パスコード）</label>
+                <input type="password" id="passcode-input" placeholder="合言葉を入力" required>
+            </div>
+            <div class="modal-error" id="modal-error"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="modal-cancel-btn" onclick="closeSettingsModal()">閉じる</button>
+                <button type="submit" class="btn-primary" id="modal-save-btn">接続して保存</button>
+            </div>
+            <div style="text-align: right;">
+                <button type="button" class="btn-link-danger" onclick="clearSettings()">この端末の接続設定を消去</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
-    // 現在選択中のユーザー（初期値はKEISO、前回の選択があれば復元）
-    let currentUser = localStorage.getItem('bp_active_user') || 'KEISO';
+    // GASのウェブアプリURLを固定したい場合はここに設定できます（空なら初回画面で入力）
+    const DEFAULT_API_URL = '';
+
+    // 端末ごとの保存キー
+    const KEY_ACTIVE_USER = 'bp_active_user';
+    const KEY_API_URL = 'bp_gas_api_url';
+    const KEY_PASSCODE = 'bp_gas_passcode';
+    const KEY_MIGRATED = 'bp_local_migrated_v1';
+
+    let currentUser = localStorage.getItem(KEY_ACTIVE_USER) || 'KEISO';
+    let currentRecords = [];
     let chartInstance = null;
+    let isBusy = false;
+
+    function getApiUrl() {
+        return (localStorage.getItem(KEY_API_URL) || DEFAULT_API_URL).trim();
+    }
+
+    function getPasscode() {
+        return (localStorage.getItem(KEY_PASSCODE) || '').trim();
+    }
+
+    function isConfigured() {
+        return Boolean(getApiUrl() && getPasscode());
+    }
+
+    function setSyncStatus(text, type = '') {
+        const container = document.getElementById('sync-status');
+        const span = document.getElementById('sync-status-text');
+        container.className = 'sync-status' + (type ? ' ' + type : '');
+        span.textContent = text;
+    }
+
+    function setBusy(busy) {
+        isBusy = busy;
+        document.getElementById('save-btn').disabled = busy;
+        document.getElementById('refresh-btn').disabled = busy;
+        if (busy) {
+            document.getElementById('save-btn').textContent = '通信中...';
+        } else {
+            document.getElementById('save-btn').textContent = `${currentUser}さんの記録を保存`;
+        }
+    }
+
+    // GAS への POST 通信（CORS プリフライト回避のため text/plain を使用）
+    async function callApi(action, payload = {}, overrideUrl = null, overridePasscode = null) {
+        const url = overrideUrl || getApiUrl();
+        const passcode = overridePasscode !== null ? overridePasscode : getPasscode();
+
+        if (!url || !passcode) {
+            throw new Error('接続設定（URLと合言葉）が未入力です。');
+        }
+
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action,
+                passcode,
+                ...payload
+            })
+        });
+
+        if (!res.ok) {
+            throw new Error(`サーバーエラーが発生しました (${res.status})`);
+        }
+
+        const data = await res.json();
+        if (!data.ok) {
+            const err = new Error(data.message || '処理に失敗しました。');
+            err.code = data.error;
+            throw err;
+        }
+        return data;
+    }
 
     // ユーザー切り替え
     function switchUser(userName) {
         currentUser = userName;
-        localStorage.setItem('bp_active_user', userName);
+        localStorage.setItem(KEY_ACTIVE_USER, userName);
 
-        // タブの見た目更新
         document.querySelectorAll('.user-btn').forEach(btn => btn.classList.remove('active'));
         document.getElementById(`btn-user-${userName}`).classList.add('active');
 
-        // ラベル類の更新
         document.getElementById('current-user-display').textContent = `${userName}さんの記録`;
         document.querySelectorAll('.user-label').forEach(el => el.textContent = userName);
-        document.getElementById('save-btn').textContent = `${userName}さんの記録を保存`;
+        if (!isBusy) {
+            document.getElementById('save-btn').textContent = `${userName}さんの記録を保存`;
+        }
 
-        // データの再描画
-        renderList();
-        updateChart();
+        if (isConfigured()) {
+            fetchRecords();
+        } else {
+            currentRecords = [];
+            renderList();
+            updateChart();
+        }
     }
 
     // 現在日時のセット
@@ -325,34 +611,48 @@
         }
     }
 
-    // ユーザーごとの保存キーを取得
-    function getStorageKey() {
-        return `bp_records_${currentUser}`;
-    }
-
-    function getRecords() {
-        return JSON.parse(localStorage.getItem(getStorageKey())) || [];
-    }
-
-    function saveRecords(records) {
-        localStorage.setItem(getStorageKey(), JSON.stringify(records));
+    // オンラインDBから一覧取得
+    async function fetchRecords() {
+        if (!isConfigured()) {
+            openSettingsModal();
+            return;
+        }
+        setSyncStatus('オンラインDBから読み込み中...');
+        try {
+            const data = await callApi('list', { user: currentUser });
+            currentRecords = data.records || [];
+            renderList();
+            updateChart();
+            const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            setSyncStatus(`☁️ 同期済み（${currentUser}: ${currentRecords.length}件 / ${timeStr}）`, 'ok');
+            checkLocalMigration();
+        } catch (err) {
+            setSyncStatus(`⚠️ 取得エラー: ${err.message}`, 'error');
+            if (err.code === 'UNAUTHORIZED') {
+                openSettingsModal(err.message);
+            }
+        }
     }
 
     // 一覧描画
     function renderList() {
         const list = document.getElementById('history-list');
-        const records = getRecords();
         list.innerHTML = '';
 
-        if (records.length === 0) {
+        if (!isConfigured()) {
+            list.innerHTML = `<li style="text-align:center; color:#999; list-style:none;">右上の「⚙️ 設定」から接続設定を行ってください</li>`;
+            return;
+        }
+
+        if (currentRecords.length === 0) {
             list.innerHTML = `<li style="text-align:center; color:#999; list-style:none;">${currentUser}さんの記録はまだありません</li>`;
             return;
         }
 
-        records.forEach((r, index) => {
+        currentRecords.forEach((r) => {
             const judge = judgeBloodPressure(r.systolic, r.diastolic);
             const dateStr = new Date(r.datetime).toLocaleString('ja-JP', {
-                month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
             });
 
             const li = document.createElement('li');
@@ -369,7 +669,7 @@
                     </div>
                     ${r.memo ? `<div class="item-memo">${escapeHtml(r.memo)}</div>` : ''}
                 </div>
-                <button class="delete-btn" onclick="deleteRecord(${index})">✕</button>
+                <button class="delete-btn" data-id="${escapeHtml(r.id)}" onclick="deleteRecord(this.dataset.id)" title="削除">✕</button>
             `;
             list.appendChild(li);
         });
@@ -377,8 +677,7 @@
 
     // グラフ更新
     function updateChart() {
-        const records = getRecords();
-        const sortedRecords = [...records].reverse();
+        const sortedRecords = [...currentRecords].reverse();
 
         const labels = sortedRecords.map(r => {
             const d = new Date(r.datetime);
@@ -443,17 +742,16 @@
         });
     }
 
-    // CSVエクスポート（ファイル名にユーザー名を含める）
+    // CSVエクスポート
     function exportToCSV() {
-        const records = getRecords();
-        if (records.length === 0) {
+        if (currentRecords.length === 0) {
             alert(`${currentUser}さんのデータがありません。`);
             return;
         }
 
         let csvContent = `氏名: ${currentUser}\r\n測定日時,最高血圧(mmHg),最低血圧(mmHg),脈拍(bpm),判定,メモ\r\n`;
 
-        records.forEach(r => {
+        currentRecords.forEach(r => {
             const judge = judgeBloodPressure(r.systolic, r.diastolic);
             const formattedDate = r.datetime.replace('T', ' ');
             const memoEscaped = `"${(r.memo || '').replace(/"/g, '""')}"`;
@@ -463,7 +761,7 @@
         const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        
+
         const now = new Date();
         const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
         a.href = url;
@@ -473,10 +771,16 @@
     }
 
     // 保存イベント
-    document.getElementById('bp-form').addEventListener('submit', function(e) {
+    document.getElementById('bp-form').addEventListener('submit', async function(e) {
         e.preventDefault();
+        if (!isConfigured()) {
+            openSettingsModal('先にオンラインDBの接続設定を入力してください。');
+            return;
+        }
+        if (isBusy) return;
 
         const record = {
+            user: currentUser,
             datetime: document.getElementById('datetime').value,
             systolic: Number(document.getElementById('systolic').value),
             diastolic: Number(document.getElementById('diastolic').value),
@@ -484,30 +788,160 @@
             memo: document.getElementById('memo').value
         };
 
-        const records = getRecords();
-        records.unshift(record);
-        records.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
-        saveRecords(records);
-
-        this.reset();
-        setCurrentDateTime();
-        renderList();
-        updateChart();
+        setBusy(true);
+        setSyncStatus('オンラインDBへ保存中...');
+        try {
+            await callApi('add', { record });
+            this.reset();
+            setCurrentDateTime();
+            await fetchRecords();
+        } catch (err) {
+            setSyncStatus(`⚠️ 保存エラー: ${err.message}`, 'error');
+            alert(`保存に失敗しました。\n${err.message}`);
+            if (err.code === 'UNAUTHORIZED') {
+                openSettingsModal(err.message);
+            }
+        } finally {
+            setBusy(false);
+        }
     });
 
-    // 削除イベント
-    function deleteRecord(index) {
-        if (confirm(`この記録を削除しますか？ (${currentUser})`)) {
-            const records = getRecords();
-            records.splice(index, 1);
-            saveRecords(records);
-            renderList();
-            updateChart();
+    // 削除イベント（ID指定）
+    async function deleteRecord(id) {
+        if (!id || isBusy) return;
+        if (!confirm(`この記録を削除しますか？ (${currentUser})`)) return;
+
+        setBusy(true);
+        setSyncStatus('削除中...');
+        try {
+            await callApi('delete', { id });
+            await fetchRecords();
+        } catch (err) {
+            setSyncStatus(`⚠️ 削除エラー: ${err.message}`, 'error');
+            alert(`削除に失敗しました。\n${err.message}`);
+        } finally {
+            setBusy(false);
         }
     }
 
+    // 既存の localStorage データをチェックして移行バナーを表示
+    function collectLocalRecords() {
+        const users = ['KEISO', 'MISAE'];
+        const collected = [];
+        users.forEach(u => {
+            try {
+                const raw = localStorage.getItem(`bp_records_${u}`);
+                if (!raw) return;
+                const list = JSON.parse(raw);
+                if (!Array.isArray(list)) return;
+                list.forEach(item => {
+                    collected.push({
+                        user: u,
+                        datetime: item.datetime,
+                        systolic: item.systolic,
+                        diastolic: item.diastolic,
+                        pulse: item.pulse ?? null,
+                        memo: item.memo || ''
+                    });
+                });
+            } catch (e) {}
+        });
+        return collected;
+    }
+
+    function checkLocalMigration() {
+        const banner = document.getElementById('migrate-banner');
+        if (localStorage.getItem(KEY_MIGRATED) === 'true') {
+            banner.style.display = 'none';
+            return;
+        }
+        const items = collectLocalRecords();
+        if (items.length > 0) {
+            document.getElementById('migrate-banner-text').textContent =
+                `この端末に以前の記録が ${items.length} 件あります。オンラインDBへまとめて移行できます。`;
+            banner.style.display = 'flex';
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+
+    async function migrateLocalData() {
+        const items = collectLocalRecords();
+        if (items.length === 0) return;
+        if (!confirm(`この端末の既存記録 ${items.length} 件をオンラインDBへ移行しますか？\n（すでに同じ記録がある場合は自動でスキップされます）`)) {
+            return;
+        }
+
+        const btn = document.getElementById('migrate-btn');
+        btn.disabled = true;
+        btn.textContent = '移行中...';
+        try {
+            const res = await callApi('import', { records: items });
+            localStorage.setItem(KEY_MIGRATED, 'true');
+            alert(`移行が完了しました！\n追加: ${res.added} 件 / スキップ（重複等）: ${res.skipped} 件`);
+            document.getElementById('migrate-banner').style.display = 'none';
+            await fetchRecords();
+        } catch (err) {
+            alert(`移行に失敗しました。\n${err.message}`);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'オンラインDBへ移行';
+        }
+    }
+
+    // 設定モーダル関連
+    function openSettingsModal(errorMessage = '') {
+        document.getElementById('api-url-input').value = getApiUrl();
+        document.getElementById('passcode-input').value = getPasscode();
+        document.getElementById('modal-error').textContent = errorMessage;
+        document.getElementById('modal-cancel-btn').style.display = isConfigured() ? 'inline-block' : 'none';
+        document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function clearSettings() {
+        if (!confirm('この端末に保存されている接続URLと合言葉を消去しますか？\n（オンラインDBのデータは消えません）')) {
+            return;
+        }
+        localStorage.removeItem(KEY_API_URL);
+        localStorage.removeItem(KEY_PASSCODE);
+        currentRecords = [];
+        renderList();
+        updateChart();
+        setSyncStatus('未接続（設定を入力してください）');
+        openSettingsModal();
+    }
+
+    document.getElementById('settings-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const url = document.getElementById('api-url-input').value.trim();
+        const passcode = document.getElementById('passcode-input').value.trim();
+        const saveBtn = document.getElementById('modal-save-btn');
+        const errEl = document.getElementById('modal-error');
+
+        errEl.textContent = '';
+        saveBtn.disabled = true;
+        saveBtn.textContent = '接続テスト中...';
+
+        try {
+            await callApi('ping', {}, url, passcode);
+            localStorage.setItem(KEY_API_URL, url);
+            localStorage.setItem(KEY_PASSCODE, passcode);
+            closeSettingsModal();
+            await fetchRecords();
+        } catch (err) {
+            errEl.textContent = err.message || '接続に失敗しました。URLと合言葉を確認してください。';
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '接続して保存';
+        }
+    });
+
     function escapeHtml(str) {
-        return str.replace(/[&<>'"]/g, 
+        return String(str).replace(/[&<>'"]/g,
             tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
         );
     }
@@ -515,6 +949,10 @@
     // 初期化実行
     setCurrentDateTime();
     switchUser(currentUser);
+    if (!isConfigured()) {
+        setSyncStatus('未接続（設定を入力してください）');
+        openSettingsModal();
+    }
 </script>
 </body>
 </html>
