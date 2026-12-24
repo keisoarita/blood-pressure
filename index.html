@@ -600,15 +600,21 @@
         document.getElementById('datetime').value = now.toISOString().slice(0, 16);
     }
 
-    // 血圧判定
+    // 血圧判定（上・下のどちらが基準を超えているかを表示）
     function judgeBloodPressure(sys, dia) {
-        if (sys >= 135 || dia >= 85) {
-            return { status: 'status-danger', text: '高血圧' };
-        } else if (sys >= 125 || dia >= 75) {
-            return { status: 'status-warning', text: '注意' };
-        } else {
-            return { status: 'status-normal', text: '正常' };
+        const sysHigh = sys >= 135;
+        const diaHigh = dia >= 85;
+        if (sysHigh || diaHigh) {
+            const detail = sysHigh && diaHigh ? '上下' : (sysHigh ? '上' : '下');
+            return { status: 'status-danger', text: `高血圧 (${detail})` };
         }
+        const sysWarn = sys >= 125;
+        const diaWarn = dia >= 75;
+        if (sysWarn || diaWarn) {
+            const detail = sysWarn && diaWarn ? '上下' : (sysWarn ? '上' : '下');
+            return { status: 'status-warning', text: `注意 (${detail})` };
+        }
+        return { status: 'status-normal', text: '正常' };
     }
 
     // オンラインDBから一覧取得
